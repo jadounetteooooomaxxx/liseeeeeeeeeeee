@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Anniversaire Lise 💜</title>
+<style>
+body {
+  margin:0;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg,#3b0a57,#7b2cbf);
+  color:white;
+  text-align:center;
+  overflow:hidden;
+}
+.screen {display:none; padding:20px;}
+.active {display:block;}
+button {
+  background:#c77dff;
+  border:none;
+  padding:12px 20px;
+  margin:10px;
+  border-radius:20px;
+  cursor:pointer;
+  color:white;
+  font-size:16px;
+  transition:0.3s;
+}
+button:hover {transform:scale(1.1); background:#e0aaff;}
+input {padding:10px; border-radius:10px; border:none;}
+canvas {background:#111; margin-top:10px;}
+.hearts {
+  position:fixed; width:100%; height:100%; pointer-events:none;
+}
+.heart {
+  position:absolute; color:pink; animation:fall 6s linear infinite;
+}
+@keyframes fall {
+  0%{transform:translateY(-10%);}
+  100%{transform:translateY(110%);}
+}
+.confetti {
+  position:fixed;
+  width:10px;height:10px;
+  background:yellow;
+  animation:conf 1s linear forwards;
+}
+@keyframes conf {
+  to {transform:translateY(300px) rotate(360deg); opacity:0;}
+}
+.grid {
+  display:grid;
+  grid-template-columns:repeat(3,80px);
+  gap:10px;
+  justify-content:center;
+}
+.piece {
+  width:80px;height:80px;
+  background:#c77dff;
+  font-size:40px;
+  display:flex;align-items:center;justify-content:center;
+  cursor:grab;
+}
+</style>
+</head>
+
+<body>
+
+<div class="hearts" id="hearts"></div>
+
+<!-- ACCUEIL -->
+<div id="home" class="screen active">
+<h1>Joyeux anniversaire Lise 💜</h1>
+<button onclick="startGame()">START</button>
+</div>
+
+<!-- REGLES -->
+<div id="rules" class="screen">
+<p id="ruleText"></p>
+<button onclick="next()">J’ai compris</button>
+</div>
+
+<!-- PENDU -->
+<div id="hangman" class="screen">
+<h2>Pendu</h2>
+<p id="word"></p>
+<input id="letter" maxlength="1">
+<button onclick="guess()">Valider</button>
+<p id="msg"></p>
+</div>
+
+<!-- SNAKE -->
+<div id="snake" class="screen">
+<h2>Snake 🥞</h2>
+<p>Score: <span id="score">0</span></p>
+<canvas id="game" width="300" height="300"></canvas>
+</div>
+
+<!-- QUIZ -->
+<div id="quiz" class="screen">
+<h2>Quiz</h2>
+<p id="q"></p>
+<div id="answers"></div>
+</div>
+
+<!-- DEVINETTE -->
+<div id="riddle" class="screen">
+<h2>Poème 💜</h2>
+<p>Belle, drôle, incroyable, unique… Lise 💜</p>
+<p>Quelle est la chose que tu commandes tout le temps et qui a fait de toi une star vendredi ?</p>
+<p>#FemmeDeCroMagnon</p>
+<input id="riddleInput">
+<button onclick="checkRiddle()">Valider</button>
+</div>
+
+<!-- PUZZLE -->
+<div id="puzzle" class="screen">
+<h2>Puzzle 🥞</h2>
+<div class="grid" id="grid"></div>
+</div>
+
+<!-- FINAL -->
+<div id="end" class="screen">
+<h1>💜 JOYEUX ANNIVERSAIRE LISE 💜</h1>
+<p>Je t’invite mercredi vers midi à Yummy Pancake 🥞</p>
+<button onclick="location.reload()">FIN</button>
+</div>
+
+<script>
+
+// COEURS
+setInterval(()=>{
+  let h=document.createElement("div");
+  h.className="heart";
+  h.innerText="💜";
+  h.style.left=Math.random()*100+"%";
+  document.getElementById("hearts").appendChild(h);
+  setTimeout(()=>h.remove(),6000);
+},500);
+
+// CONFETTI
+function confetti(){
+  for(let i=0;i<50;i++){
+    let c=document.createElement("div");
+    c.className="confetti";
+    c.style.left=Math.random()*100+"%";
+    c.style.background=`hsl(${Math.random()*360},100%,70%)`;
+    document.body.appendChild(c);
+    setTimeout(()=>c.remove(),1000);
+  }
+}
+
+// NAVIGATION
+let step=0;
+function show(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+function startGame(){
+  step=1;
+  showRules("Trouve le mot en tapant une lettre puis ENTRÉE");
+}
+function showRules(text){
+  document.getElementById("ruleText").innerText=text;
+  show("rules");
+}
+function next(){
+  if(step===1){show("hangman");}
+  if(step===2){show("snake");startSnake();}
+  if(step===3){loadQuiz();}
+  if(step===4){show("riddle");}
+  if(step===5){initPuzzle();}
+}
+
+// PENDU
+let target="JOYEUX ANNIVERSAIRE LISE";
+let guessed=[];
+function display(){
+  document.getElementById("word").innerText=
+  target.split("").map(l=>l===" "?" / ":(guessed.includes(l)?l:"_")).join(" ");
+}
+display();
+
+document.getElementById("letter").addEventListener("keypress",e=>{
+  if(e.key==="Enter") guess();
+});
+
+function guess(){
+  let l=document.getElementById("letter").value.toUpperCase();
+  if(!/^[A-Z]$/.test(l)) return;
+  if(target.includes(l)){
+    guessed.push(l);
+    document.getElementById("msg").innerText="bien joué 💜";
+  } else {
+    document.getElementById("msg").innerText="dommage 💔";
+  }
+  display();
+  document.getElementById("letter").value="";
+  if(target.split("").every(c=>c===" "||guessed.includes(c))){
+    confetti();
+    step=2;
+    showRules("Attrape 5 gâteaux 🎂 avec les flèches !");
+  }
+}
+
+// SNAKE
+let ctx, snake, dir, food, score;
+function startSnake(){
+  ctx=document.getElementById("game").getContext("2d");
+  snake=[{x:5,y:5}];
+  dir={x:1,y:0};
+  score=0;
+  spawn();
+  loop();
+}
+function spawn(){
+  food={x:Math.floor(Math.random()*10),y:Math.floor(Math.random()*10)};
+}
+document.addEventListener("keydown",e=>{
+  if(e.key==="ArrowUp") dir={x:0,y:-1};
+  if(e.key==="ArrowDown") dir={x:0,y:1};
+  if(e.key==="ArrowLeft") dir={x:-1,y:0};
+  if(e.key==="ArrowRight") dir={x:1,y:0};
+});
+function loop(){
+  setTimeout(()=>{
+    let head={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
+    if(head.x<0||head.y<0||head.x>=10||head.y>=10){
+      snake=[{x:5,y:5}];
+      score=0;
+    }
+    snake.unshift(head);
+    if(head.x===food.x && head.y===food.y){
+      score++;
+      spawn();
+      if(score===5){
+        confetti();
+        step=3;
+        showRules("Réponds correctement !");
+        return;
+      }
+    } else snake.pop();
+
+    ctx.clearRect(0,0,300,300);
+    snake.forEach(s=>{
+      ctx.fillText("🥞",s.x*30,s.y*30+25);
+    });
+    ctx.fillText("🎂",food.x*30,food.y*30+25);
+
+    document.getElementById("score").innerText=score;
+    loop();
+  },200);
+}
+
+// QUIZ
+let questions=[
+["Quel est le plat que Lise cuisine tout le temps ?","Gnocchis"],
+["Quelle est la marque préférée de Lise ?","Victoria’s Secret"],
+["Quelle est la plus belle princesse ?","Lise"]
+];
+let qi=0;
+function loadQuiz(){
+  show("quiz");
+  let q=questions[qi];
+  document.getElementById("q").innerText=q[0];
+  let a=document.getElementById("answers");
+  a.innerHTML="";
+  let opts=[q[1],"GADJO","Adam"].sort(()=>Math.random()-0.5);
+  opts.forEach(o=>{
+    let b=document.createElement("button");
+    b.innerText=o;
+    b.onclick=()=>{
+      if(o===q[1]){
+        qi++;
+        if(qi===questions.length){
+          confetti();
+          step=4;
+          showRules("Devine la réponse !");
+        } else loadQuiz();
+      }
+    };
+    a.appendChild(b);
+  });
+}
+
+// DEVINETTE
+function checkRiddle(){
+  let v=document.getElementById("riddleInput").value.toLowerCase().replace(" ","");
+  if(v==="pancake"){
+    confetti();
+    step=5;
+    showRules("Replace les morceaux !");
+  }
+}
+
+// PUZZLE
+function initPuzzle(){
+  show("puzzle");
+  let grid=document.getElementById("grid");
+  grid.innerHTML="";
+  let pieces=["🥞","🥞","🥞","🥞","🥞","🥞"];
+  pieces.sort(()=>Math.random()-0.5);
+  pieces.forEach(p=>{
+    let d=document.createElement("div");
+    d.className="piece";
+    d.innerText=p;
+    d.draggable=true;
+    d.ondragstart=e=>e.dataTransfer.setData("text",p);
+    d.ondrop=e=>{
+      d.innerText=e.dataTransfer.getData("text");
+      checkPuzzle();
+    };
+    d.ondragover=e=>e.preventDefault();
+    grid.appendChild(d);
+  });
+}
+function checkPuzzle(){
+  let done=[...document.querySelectorAll(".piece")].every(p=>p.innerText==="🥞");
+  if(done){
+    confetti();
+    setTimeout(()=>show("end"),1000);
+  }
+}
+
+</script>
+</body>
+</html>
