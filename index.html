@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <title>Anniversaire Lise 💜</title>
+
 <style>
 body {
   margin:0;
@@ -12,8 +13,10 @@ body {
   text-align:center;
   overflow:hidden;
 }
+
 .screen {display:none; padding:20px;}
 .active {display:block;}
+
 button {
   background:#c77dff;
   border:none;
@@ -26,39 +29,65 @@ button {
   transition:0.3s;
 }
 button:hover {transform:scale(1.1); background:#e0aaff;}
-input {padding:10px; border-radius:10px; border:none;}
-canvas {background:#111; margin-top:10px;}
+
+input {
+  padding:10px;
+  border-radius:10px;
+  border:none;
+}
+
+canvas {
+  background:#111;
+  margin-top:10px;
+  border-radius:10px;
+}
+
 .hearts {
-  position:fixed; width:100%; height:100%; pointer-events:none;
+  position:fixed;
+  width:100%;
+  height:100%;
+  pointer-events:none;
 }
+
 .heart {
-  position:absolute; color:pink; animation:fall 6s linear infinite;
+  position:absolute;
+  color:pink;
+  animation:fall 6s linear infinite;
 }
+
 @keyframes fall {
   0%{transform:translateY(-10%);}
   100%{transform:translateY(110%);}
 }
+
 .confetti {
   position:fixed;
-  width:10px;height:10px;
-  background:yellow;
+  width:10px;
+  height:10px;
   animation:conf 1s linear forwards;
 }
+
 @keyframes conf {
   to {transform:translateY(300px) rotate(360deg); opacity:0;}
 }
+
 .grid {
   display:grid;
   grid-template-columns:repeat(3,80px);
   gap:10px;
   justify-content:center;
 }
+
 .piece {
-  width:80px;height:80px;
+  width:80px;
+  height:80px;
   background:#c77dff;
   font-size:40px;
-  display:flex;align-items:center;justify-content:center;
+  display:flex;
+  align-items:center;
+  justify-content:center;
   cursor:grab;
+  border-radius:10px;
 }
 </style>
 </head>
@@ -127,7 +156,7 @@ canvas {background:#111; margin-top:10px;}
 
 <script>
 
-// COEURS
+// ❤️ COEURS
 setInterval(()=>{
   let h=document.createElement("div");
   h.className="heart";
@@ -137,7 +166,7 @@ setInterval(()=>{
   setTimeout(()=>h.remove(),6000);
 },500);
 
-// CONFETTI
+// 🎉 CONFETTI
 function confetti(){
   for(let i=0;i<50;i++){
     let c=document.createElement("div");
@@ -155,14 +184,17 @@ function show(id){
   document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
   document.getElementById(id).classList.add("active");
 }
+
 function startGame(){
   step=1;
   showRules("Trouve le mot en tapant une lettre puis ENTRÉE");
 }
+
 function showRules(text){
   document.getElementById("ruleText").innerText=text;
   show("rules");
 }
+
 function next(){
   if(step===1){show("hangman");}
   if(step===2){show("snake");startSnake();}
@@ -174,10 +206,12 @@ function next(){
 // PENDU
 let target="JOYEUX ANNIVERSAIRE LISE";
 let guessed=[];
+
 function display(){
   document.getElementById("word").innerText=
   target.split("").map(l=>l===" "?" / ":(guessed.includes(l)?l:"_")).join(" ");
 }
+
 display();
 
 document.getElementById("letter").addEventListener("keypress",e=>{
@@ -187,14 +221,17 @@ document.getElementById("letter").addEventListener("keypress",e=>{
 function guess(){
   let l=document.getElementById("letter").value.toUpperCase();
   if(!/^[A-Z]$/.test(l)) return;
+
   if(target.includes(l)){
     guessed.push(l);
     document.getElementById("msg").innerText="bien joué 💜";
   } else {
     document.getElementById("msg").innerText="dommage 💔";
   }
+
   display();
   document.getElementById("letter").value="";
+
   if(target.split("").every(c=>c===" "||guessed.includes(c))){
     confetti();
     step=2;
@@ -202,53 +239,93 @@ function guess(){
   }
 }
 
-// SNAKE
-let ctx, snake, dir, food, score;
+// 🐍 SNAKE FIX
+let ctx, snake, dir, food, score, gameInterval;
+
 function startSnake(){
-  ctx=document.getElementById("game").getContext("2d");
+  const canvas = document.getElementById("game");
+  ctx = canvas.getContext("2d");
+
+  snake = [{x:5,y:5}];
+  dir = {x:1,y:0};
+  score = 0;
+
+  spawn();
+
+  if(gameInterval) clearInterval(gameInterval);
+  gameInterval = setInterval(updateSnake, 200);
+}
+
+function spawn(){
+  food = {
+    x: Math.floor(Math.random()*10),
+    y: Math.floor(Math.random()*10)
+  };
+}
+
+document.addEventListener("keydown", e=>{
+  if(step !== 2) return;
+
+  if(e.key==="ArrowUp" && dir.y===0) dir={x:0,y:-1};
+  if(e.key==="ArrowDown" && dir.y===0) dir={x:0,y:1};
+  if(e.key==="ArrowLeft" && dir.x===0) dir={x:-1,y:0};
+  if(e.key==="ArrowRight" && dir.x===0) dir={x:1,y:0};
+});
+
+function updateSnake(){
+  const head = {
+    x: snake[0].x + dir.x,
+    y: snake[0].y + dir.y
+  };
+
+  if(head.x<0 || head.y<0 || head.x>=10 || head.y>=10){
+    resetSnake();
+    return;
+  }
+
+  if(snake.some(s=>s.x===head.x && s.y===head.y)){
+    resetSnake();
+    return;
+  }
+
+  snake.unshift(head);
+
+  if(head.x===food.x && head.y===food.y){
+    score++;
+    spawn();
+
+    if(score===5){
+      clearInterval(gameInterval);
+      confetti();
+      step=3;
+      showRules("Réponds correctement !");
+      return;
+    }
+
+  } else {
+    snake.pop();
+  }
+
+  drawSnake();
+  document.getElementById("score").innerText = score;
+}
+
+function resetSnake(){
   snake=[{x:5,y:5}];
   dir={x:1,y:0};
   score=0;
   spawn();
-  loop();
 }
-function spawn(){
-  food={x:Math.floor(Math.random()*10),y:Math.floor(Math.random()*10)};
-}
-document.addEventListener("keydown",e=>{
-  if(e.key==="ArrowUp") dir={x:0,y:-1};
-  if(e.key==="ArrowDown") dir={x:0,y:1};
-  if(e.key==="ArrowLeft") dir={x:-1,y:0};
-  if(e.key==="ArrowRight") dir={x:1,y:0};
-});
-function loop(){
-  setTimeout(()=>{
-    let head={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
-    if(head.x<0||head.y<0||head.x>=10||head.y>=10){
-      snake=[{x:5,y:5}];
-      score=0;
-    }
-    snake.unshift(head);
-    if(head.x===food.x && head.y===food.y){
-      score++;
-      spawn();
-      if(score===5){
-        confetti();
-        step=3;
-        showRules("Réponds correctement !");
-        return;
-      }
-    } else snake.pop();
 
-    ctx.clearRect(0,0,300,300);
-    snake.forEach(s=>{
-      ctx.fillText("🥞",s.x*30,s.y*30+25);
-    });
-    ctx.fillText("🎂",food.x*30,food.y*30+25);
+function drawSnake(){
+  ctx.clearRect(0,0,300,300);
+  ctx.font="24px Arial";
 
-    document.getElementById("score").innerText=score;
-    loop();
-  },200);
+  snake.forEach(s=>{
+    ctx.fillText("🥞", s.x*30+3, s.y*30+25);
+  });
+
+  ctx.fillText("🎂", food.x*30+3, food.y*30+25);
 }
 
 // QUIZ
@@ -257,17 +334,24 @@ let questions=[
 ["Quelle est la marque préférée de Lise ?","Victoria’s Secret"],
 ["Quelle est la plus belle princesse ?","Lise"]
 ];
+
 let qi=0;
+
 function loadQuiz(){
   show("quiz");
+
   let q=questions[qi];
   document.getElementById("q").innerText=q[0];
+
   let a=document.getElementById("answers");
   a.innerHTML="";
+
   let opts=[q[1],"GADJO","Adam"].sort(()=>Math.random()-0.5);
+
   opts.forEach(o=>{
     let b=document.createElement("button");
     b.innerText=o;
+
     b.onclick=()=>{
       if(o===q[1]){
         qi++;
@@ -278,13 +362,17 @@ function loadQuiz(){
         } else loadQuiz();
       }
     };
+
     a.appendChild(b);
   });
 }
 
 // DEVINETTE
 function checkRiddle(){
-  let v=document.getElementById("riddleInput").value.toLowerCase().replace(" ","");
+  let v=document.getElementById("riddleInput").value
+    .toLowerCase()
+    .replace(/\s/g,"");
+
   if(v==="pancake"){
     confetti();
     step=5;
@@ -295,26 +383,36 @@ function checkRiddle(){
 // PUZZLE
 function initPuzzle(){
   show("puzzle");
+
   let grid=document.getElementById("grid");
   grid.innerHTML="";
+
   let pieces=["🥞","🥞","🥞","🥞","🥞","🥞"];
   pieces.sort(()=>Math.random()-0.5);
+
   pieces.forEach(p=>{
     let d=document.createElement("div");
     d.className="piece";
     d.innerText=p;
     d.draggable=true;
+
     d.ondragstart=e=>e.dataTransfer.setData("text",p);
+
     d.ondrop=e=>{
       d.innerText=e.dataTransfer.getData("text");
       checkPuzzle();
     };
+
     d.ondragover=e=>e.preventDefault();
+
     grid.appendChild(d);
   });
 }
+
 function checkPuzzle(){
-  let done=[...document.querySelectorAll(".piece")].every(p=>p.innerText==="🥞");
+  let done=[...document.querySelectorAll(".piece")]
+    .every(p=>p.innerText==="🥞");
+
   if(done){
     confetti();
     setTimeout(()=>show("end"),1000);
